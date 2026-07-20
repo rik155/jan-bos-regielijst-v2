@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#17365d">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="icon" href="/static/images/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/images/icon-192.png">
+  <link rel="stylesheet" href="/static/app.css">
+  <title>Jan Bos Regielijst</title>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <a class="brand" href="/" aria-label="Jan Bos Regielijst startpagina">
+      <img src="/static/images/jan-bos-logo.png" alt="Jan Bos Glas en Schilderwerken Totaalbouw">
+    </a>
+    <div class="header-actions">
+      <span class="app-name">Regielijst</span>
+      <a class="nav-link" href="/regielijsten">Verzonden</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <form id="form">
+    <section class="intro-card">
+      <div>
+        <p class="eyebrow">Nieuwe regielijst</p>
+        <h1>Regiewerk invoeren</h1>
+        <p class="sub">Vul het werkadres, de gewerkte uren en gebruikte materialen in. De uurtarieven blijven leeg en worden op kantoor ingevuld.</p>
+      </div>
+      <div class="step-badge">R</div>
+    </section>
+
+    <section>
+      <div class="section-heading"><div><p class="eyebrow">Opdracht</p><h2>Algemene gegevens</h2></div></div>
+      <label>Werkadres<input id="werkadres" required autocomplete="street-address" placeholder="Straat, huisnummer en plaats"></label>
+    </section>
+
+    <section>
+      <div class="section-heading"><div><p class="eyebrow">Arbeid</p><h2>Medewerkers en uren</h2></div></div>
+      <p class="section-help">Vul minimaal één medewerker in. Uren mogen decimalen bevatten, bijvoorbeeld 7,5.</p>
+      <div id="medewerkers" class="employee-list">
+        {% for nr in range(1, 5) %}
+        <div class="employee-row">
+          <span class="row-number">{{ nr }}</span>
+          <label>Naam medewerker<input class="medewerker-naam" autocomplete="name" placeholder="Naam"></label>
+          <label>Uren<input class="medewerker-uren" type="number" inputmode="decimal" min="0" max="24" step="0.25" placeholder="0"></label>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="office-note">Tarief wordt op kantoor ingevuld.</div>
+    </section>
+
+    <section>
+      <div class="section-heading"><div><p class="eyebrow">Verbruik</p><h2>Materialen</h2></div></div>
+      <p class="section-help">Vul alleen materialen in die gebruikt zijn. Lege regels worden niet naar Excel geschreven.</p>
+      <div class="materials-grid">
+        {% for materiaal in materialen %}
+        <label class="material-row">
+          <span>{{ materiaal.naam }}</span>
+          <input class="materiaal-aantal" data-rij="{{ materiaal.rij }}" data-naam="{{ materiaal.naam }}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0">
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section>
+      <div class="section-heading"><div><p class="eyebrow">Overig</p><h2>Klein materiaal</h2></div></div>
+      <label>Bedrag klein materiaal (€)<input id="kleinMateriaal" type="number" inputmode="decimal" min="0" step="0.01" value="0"></label>
+    </section>
+
+    <section class="submit-card">
+      <input id="exportEmail" type="hidden" value="{{ default_email }}">
+      <button class="primary" type="submit">Regielijst verzenden</button>
+      <p class="submit-help">De ingevulde Excel wordt naar kantoor verstuurd.</p>
+      <div id="status" role="status" aria-live="polite"></div>
+    </section>
+  </form>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
