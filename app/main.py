@@ -6,12 +6,13 @@ from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .database import Base, engine, get_db
+from .database import Base, engine, ensure_signature_column, get_db
 from .models import Materiaalregel, Medewerkerregel, Regielijst
 from .schemas import RegielijstInput
 from .services import MATERIALEN, build_excel, regiecode, send_excel
 
 Base.metadata.create_all(bind=engine)
+ensure_signature_column()
 app = FastAPI(title=settings.app_name)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
@@ -39,6 +40,7 @@ def maak_regielijst(payload: RegielijstInput, db: Session = Depends(get_db)):
         klein_materiaal=payload.klein_materiaal,
         export_email=str(payload.export_email),
         status="Nieuw",
+        handtekening_data=payload.handtekening_data,
     )
     for nr, medewerker in enumerate(payload.medewerkers, 1):
         item.medewerkers.append(Medewerkerregel(volgnummer=nr, naam=medewerker.naam.strip(), uren=medewerker.uren))

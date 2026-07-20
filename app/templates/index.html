@@ -72,6 +72,16 @@
       <label>Bedrag klein materiaal (€)<input id="kleinMateriaal" type="number" inputmode="decimal" min="0" step="0.01" value="0"></label>
     </section>
 
+    <section>
+      <div class="section-heading"><div><p class="eyebrow">Akkoord</p><h2>Handtekening klant</h2></div></div>
+      <p class="section-help">Laat de klant hieronder met een vinger of pen tekenen.</p>
+      <div class="signature-wrap">
+        <canvas id="signatureCanvas" aria-label="Handtekening klant"></canvas>
+      </div>
+      <button id="clearSignature" class="secondary" type="button">Handtekening wissen</button>
+      <p id="signatureError" class="signature-error" role="alert"></p>
+    </section>
+
     <section class="submit-card">
       <input id="exportEmail" type="hidden" value="{{ default_email }}">
       <button class="primary" type="submit">Regielijst verzenden</button>

@@ -18,6 +18,7 @@ class RegielijstInput(BaseModel):
     materialen: list[MateriaalInput] = Field(default_factory=list)
     klein_materiaal: float = Field(default=0, ge=0)
     export_email: EmailStr
+    handtekening_data: str = Field(min_length=100, max_length=2_000_000)
 
     @field_validator("medewerkers")
     @classmethod
@@ -25,4 +26,12 @@ class RegielijstInput(BaseModel):
         namen = [item.naam.strip().casefold() for item in value]
         if len(namen) != len(set(namen)):
             raise ValueError("Een medewerker mag maar één keer worden toegevoegd")
+        return value
+
+
+    @field_validator("handtekening_data")
+    @classmethod
+    def geldige_handtekening(cls, value: str) -> str:
+        if not value.startswith("data:image/png;base64,"):
+            raise ValueError("De handtekening heeft geen geldig PNG-formaat")
         return value

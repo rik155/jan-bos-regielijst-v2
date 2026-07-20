@@ -23,3 +23,7 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
+
+
+## Handtekening
+De klant tekent onderaan het formulier. De handtekening wordt opgeslagen en als afbeelding onderaan de Excel-regielijst geplaatst.

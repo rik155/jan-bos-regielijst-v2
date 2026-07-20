@@ -1,4 +1,4 @@
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from datetime import datetime
 from io import BytesIO
 import json
@@ -8,6 +8,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from openpyxl import load_workbook
+from openpyxl.drawing.image import Image as ExcelImage
+from openpyxl.styles import Font
 
 from .models import Regielijst
 
@@ -89,6 +91,24 @@ def build_excel(regielijst: Regielijst) -> bytes:
     sheet["D45"] = "=D8+D42"
     sheet["D46"] = "=D45*C46"
     sheet["D48"] = "=D45+D46"
+
+    # Handtekening klant onderaan de regielijst plaatsen.
+    handtekening_data = getattr(regielijst, "handtekening_data", "")
+    if handtekening_data:
+        try:
+            encoded = handtekening_data.split(",", 1)[1]
+            image_stream = BytesIO(b64decode(encoded, validate=True))
+            signature = ExcelImage(image_stream)
+            signature.width = 300
+            signature.height = 95
+
+            sheet["A50"] = "Handtekening klant"
+            sheet["A50"].font = Font(bold=True)
+            sheet.row_dimensions[51].height = 72
+            sheet.add_image(signature, "A51")
+            sheet.print_area = "A1:D56"
+        except (ValueError, IndexError) as exc:
+            raise ValueError("De handtekening kon niet in Excel worden geplaatst.") from exc
 
     output = BytesIO()
     workbook.save(output)

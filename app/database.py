@@ -19,3 +19,17 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def ensure_signature_column() -> None:
+    """Voeg de handtekeningkolom toe aan een bestaande SQLite-database."""
+    if not settings.database_url.startswith("sqlite"):
+        return
+
+    with engine.begin() as connection:
+        columns = connection.exec_driver_sql("PRAGMA table_info(regielijsten)").fetchall()
+        names = {row[1] for row in columns}
+        if "handtekening_data" not in names:
+            connection.exec_driver_sql(
+                "ALTER TABLE regielijsten ADD COLUMN handtekening_data TEXT DEFAULT ''"
+            )

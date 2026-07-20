@@ -1,5 +1,76 @@
 const $ = selector => document.querySelector(selector);
 
+
+const signatureCanvas = $('#signatureCanvas');
+const signatureContext = signatureCanvas.getContext('2d');
+let signatureHasInk = false;
+let drawing = false;
+
+function resizeSignatureCanvas() {
+  const rect = signatureCanvas.getBoundingClientRect();
+  const ratio = Math.max(window.devicePixelRatio || 1, 1);
+  const previous = signatureHasInk ? signatureCanvas.toDataURL('image/png') : null;
+
+  signatureCanvas.width = Math.round(rect.width * ratio);
+  signatureCanvas.height = Math.round(rect.height * ratio);
+  signatureContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+  signatureContext.lineCap = 'round';
+  signatureContext.lineJoin = 'round';
+  signatureContext.lineWidth = 2.4;
+  signatureContext.strokeStyle = '#111827';
+
+  if (previous) {
+    const image = new Image();
+    image.onload = () => signatureContext.drawImage(image, 0, 0, rect.width, rect.height);
+    image.src = previous;
+  }
+}
+
+function signaturePoint(event) {
+  const rect = signatureCanvas.getBoundingClientRect();
+  return {x: event.clientX - rect.left, y: event.clientY - rect.top};
+}
+
+signatureCanvas.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  drawing = true;
+  signatureHasInk = true;
+  signatureCanvas.setPointerCapture(event.pointerId);
+  const point = signaturePoint(event);
+  signatureContext.beginPath();
+  signatureContext.moveTo(point.x, point.y);
+});
+
+signatureCanvas.addEventListener('pointermove', event => {
+  if (!drawing) return;
+  event.preventDefault();
+  const point = signaturePoint(event);
+  signatureContext.lineTo(point.x, point.y);
+  signatureContext.stroke();
+});
+
+function stopSignature(event) {
+  if (!drawing) return;
+  drawing = false;
+  signatureContext.closePath();
+  if (event?.pointerId !== undefined && signatureCanvas.hasPointerCapture(event.pointerId)) {
+    signatureCanvas.releasePointerCapture(event.pointerId);
+  }
+}
+
+signatureCanvas.addEventListener('pointerup', stopSignature);
+signatureCanvas.addEventListener('pointercancel', stopSignature);
+signatureCanvas.addEventListener('pointerleave', stopSignature);
+
+$('#clearSignature').addEventListener('click', () => {
+  signatureContext.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+  signatureHasInk = false;
+  $('#signatureError').textContent = '';
+});
+
+window.addEventListener('resize', resizeSignatureCanvas);
+requestAnimationFrame(resizeSignatureCanvas);
+
 function numberValue(input) {
   if (!input || input.value === '') return 0;
   return Number(String(input.value).replace(',', '.'));
@@ -36,6 +107,7 @@ function collect() {
     materialen,
     klein_materiaal: numberValue($('#kleinMateriaal')),
     export_email: $('#exportEmail').value.trim(),
+    handtekening_data: signatureCanvas.toDataURL('image/png'),
   };
 }
 
@@ -54,6 +126,11 @@ $('#form').addEventListener('submit', async event => {
   try {
     const payload = collect();
     if (!payload.werkadres) throw new Error('Vul het werkadres in.');
+    if (!signatureHasInk) {
+      $('#signatureError').textContent = 'Laat de klant eerst een handtekening zetten.';
+      throw new Error('De handtekening van de klant ontbreekt.');
+    }
+    $('#signatureError').textContent = '';
 
     const response = await fetch('/api/regielijsten', {
       method: 'POST',
@@ -70,6 +147,8 @@ $('#form').addEventListener('submit', async event => {
       show(`Gelukt: ${data.regiecode}. De Excel is naar kantoor verzonden.`);
       $('#form').reset();
       $('#kleinMateriaal').value = '0';
+      signatureContext.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+      signatureHasInk = false;
       window.scrollTo({top: 0, behavior: 'smooth'});
     } else {
       show(`Regielijst ${data.regiecode} is opgeslagen, maar mailen is mislukt: ${data.email_fout || 'onbekende fout'}`, 'error');

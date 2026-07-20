@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
 
@@ -13,6 +13,7 @@ class Regielijst(Base):
     klein_materiaal: Mapped[float] = mapped_column(Float, default=0)
     export_email: Mapped[str] = mapped_column(String(255), default="")
     status: Mapped[str] = mapped_column(String(30), default="Nieuw")
+    handtekening_data: Mapped[str] = mapped_column(Text, default="")
     aangemaakt_op: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     medewerkers: Mapped[list["Medewerkerregel"]] = relationship(
