@@ -34,11 +34,15 @@ def regielijsten(request: Request, db: Session = Depends(get_db)):
 
 @app.post("/api/regielijsten")
 def maak_regielijst(payload: RegielijstInput, db: Session = Depends(get_db)):
+    # De ontvanger staat bewust server-side vast. Een gebruiker kan dit adres
+    # dus niet via de browser of een aangepast API-verzoek wijzigen.
+    kantoor_email = settings.default_export_email
+
     item = Regielijst(
         regiecode=regiecode(),
         werkadres=payload.werkadres.strip(),
         klein_materiaal=payload.klein_materiaal,
-        export_email=str(payload.export_email),
+        export_email=kantoor_email,
         status="Nieuw",
         handtekening_data=payload.handtekening_data,
     )
@@ -57,7 +61,7 @@ def maak_regielijst(payload: RegielijstInput, db: Session = Depends(get_db)):
     emailed = False
     email_fout = ""
     try:
-        emailed = send_excel(item.export_email, item, excel)
+        emailed = send_excel(kantoor_email, item, excel)
     except Exception as exc:
         email_fout = str(exc)
 
